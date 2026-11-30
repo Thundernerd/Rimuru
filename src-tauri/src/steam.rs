@@ -136,6 +136,15 @@ impl SteamClient {
         serde_json::from_slice(&body).map_err(|e| Error::Steam(format!("unexpected response: {e}")))
     }
 
+    /// Downloads an image, for a shortcut's grid artwork.
+    pub async fn fetch_bytes(&self, url: &str) -> Result<Vec<u8>> {
+        let response = self.http.get(url).send().await?;
+        if !response.status().is_success() {
+            return Err(Error::Steam(format!("HTTP {}", response.status().as_u16())));
+        }
+        Ok(response.bytes().await?.to_vec())
+    }
+
     pub async fn app_details(&self, app_id: u64) -> Result<Option<SteamApp>> {
         let mut url = Url::parse("https://store.steampowered.com/api/appdetails")?;
         url.query_pairs_mut()

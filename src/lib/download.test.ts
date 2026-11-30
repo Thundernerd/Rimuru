@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canAddToSteam,
+  extractedEntry,
+  steamAddedMessage,
   handOffEntry,
   viaJdownloader,
   baseName,
@@ -92,5 +95,25 @@ describe("download entries", () => {
   it("takes a file name from a path", () => {
     expect(baseName("C:\\d\\a.zip")).toBe("a.zip");
     expect(baseName("/d/a.zip")).toBe("a.zip");
+  });
+
+  it("records where an entry was extracted", () => {
+    const e = extractedEntry(two(), 1, "/games/a");
+    expect(e[0].extracted).toBe("/games/a");
+    expect(e[1].extracted).toBeUndefined();
+  });
+
+  it("offers Add to Steam for extracted entries and finished exes only", () => {
+    expect(canAddToSteam(extractedEntry(two(), 1, "/g")[0])).toBe(true);
+    expect(canAddToSteam(finishEntry(two(), 1, "C:\\g\\Setup.EXE")[0])).toBe(true);
+    expect(canAddToSteam(finishEntry(two(), 1, "/g/a.zip")[0])).toBe(false);
+    expect(canAddToSteam(two()[0])).toBe(false);
+  });
+
+  it("words the Add to Steam result", () => {
+    const r = { users: 1, added: 1, already_present: 0, steam_running: false };
+    expect(steamAddedMessage("G", r)).toBe("Added G to Steam — restart Steam to see it");
+    expect(steamAddedMessage("G", { ...r, steam_running: true })).toContain("Steam is running");
+    expect(steamAddedMessage("G", { ...r, added: 0, already_present: 1 })).toBe("G is already in Steam");
   });
 });

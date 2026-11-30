@@ -24,7 +24,7 @@ export async function chooseExtractDir(): Promise<boolean> {
  * Settings, asking for that folder first when none is set. Returns a message saying how it went, or null when the
  * user cancelled.
  */
-export async function extractDownload(path?: string): Promise<string | null> {
+export async function extractDownload(path?: string, onExtracted?: (folder: string) => void): Promise<string | null> {
   if (!settings.value.extract_dir && !(await chooseExtractDir())) return null;
   const file =
     path ??
@@ -38,6 +38,7 @@ export async function extractDownload(path?: string): Promise<string | null> {
   try {
     const out = await api.extractArchive(file);
     message = `Extracted to ${out}`;
+    onExtracted?.(out);
   } catch (e) {
     message = `Couldn't extract: ${errorMessage(e)}`;
   } finally {

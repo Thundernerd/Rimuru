@@ -38,6 +38,9 @@ pub enum Error {
     Extract(#[from] crate::extract::ExtractError),
 
     #[error(transparent)]
+    Shortcut(#[from] crate::steam_shortcuts::ShortcutError),
+
+    #[error(transparent)]
     Download(#[from] crate::download::DownloadError),
 
     #[error(transparent)]
@@ -61,6 +64,7 @@ impl Error {
             Error::Url(_) => "url",
             Error::Io(_) => "io",
             Error::Extract(e) => e.kind(),
+            Error::Shortcut(e) => e.kind(),
             Error::Download(e) => e.kind(),
             Error::JDownloader(e) => e.kind(),
             Error::Opener(_) => "opener",

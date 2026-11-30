@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { baseName, formatProgress, isArchive, orderEntries } from "./download";
-  import { cancelDownload, clearFinishedDownloads, downloads } from "./download.svelte";
+  import { baseName, canAddToSteam, formatProgress, isArchive, orderEntries } from "./download";
+  import { cancelDownload, clearFinishedDownloads, downloads, markExtracted } from "./download.svelte";
+  import { addToSteam } from "./steam_shortcut.svelte";
   import { extractDownload, extraction } from "./extract.svelte";
   import type { TopicSummary } from "./types";
 
@@ -47,9 +48,12 @@
               <button type="button" onclick={() => cancelDownload(e.url)}>Cancel</button>
             {:else if e.state === "done" && e.path && isArchive(e.path)}
               {@const path = e.path}
-              <button type="button" onclick={() => extractDownload(path)} disabled={extraction.running}>
+              <button type="button" onclick={() => extractDownload(path, (folder) => markExtracted(e.id, folder))} disabled={extraction.running}>
                 {extraction.running ? "Extracting…" : "Extract"}
               </button>
+            {/if}
+            {#if canAddToSteam(e)}
+              <button type="button" onclick={() => addToSteam(e)}>Add to Steam</button>
             {/if}
           </div>
         </li>
@@ -103,6 +107,10 @@
   .error {
     color: var(--warn);
     opacity: 1;
+  }
+  .actions {
+    display: flex;
+    gap: 6px;
   }
   .game {
     align-self: flex-start;

@@ -4,6 +4,7 @@ import { settings } from "./settings.svelte";
 import { setStatus } from "./status.svelte";
 import {
   clearFinished,
+  extractedEntry,
   failEntry,
   finishEntry,
   handOffEntry,
@@ -97,4 +98,9 @@ export async function cancelDownload(url: string): Promise<void> {
   } catch (e) {
     setStatus(`Couldn't cancel the download: ${errorMessage(e)}`);
   }
+}
+
+/** Records where an entry's archive was extracted to, so it can be added to Steam. */
+export function markExtracted(id: number, folder: string) {
+  downloads.entries = extractedEntry(downloads.entries, id, folder);
 }
