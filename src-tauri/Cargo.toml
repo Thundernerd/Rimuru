@@ -1,6 +1,6 @@
 [package]
 name = "rimuru"
-version = "0.1.0"
+version = "0.2.0"
 description = "Desktop client for the cs.rin.ru forum"
 authors = ["Christiaan"]
 edition = "2024"
