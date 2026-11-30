@@ -64,7 +64,7 @@ export function applyVersion(root, version) {
   edit(join(root, "src-tauri/Cargo.toml"), (t) =>
     replaceOnce(t, /(\[package\][^[]*?\nversion\s*=\s*")[^"]+(")/, `$1${version}$2`, "Cargo.toml version"));
   edit(join(root, "src-tauri/Cargo.lock"), (t) =>
-    replaceOnce(t, /(\[\[package\]\]\nname = "rimuru"\nversion = ")[^"]+(")/, `$1${version}$2`, "Cargo.lock rimuru entry"));
+    replaceOnce(t, /(\[\[package\]\]\r?\nname = "rimuru"\r?\nversion = ")[^"]+(")/, `$1${version}$2`, "Cargo.lock rimuru entry"));
 }
 
 export function currentVersion(root) {

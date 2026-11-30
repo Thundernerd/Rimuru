@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, mkdirSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain JS module
@@ -52,5 +52,19 @@ describe("applyVersion", () => {
       expect(a.filter((l, i) => l !== b[i]).length).toBeLessThanOrEqual(2);
     }
     expect(old).toBeTruthy();
+  });
+
+  it("handles CRLF line endings (Windows checkouts) and keeps them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rel-crlf-"));
+    mkdirSync(join(dir, "src-tauri"));
+    const files = ["package.json", "package-lock.json", "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
+    for (const f of files) {
+      writeFileSync(join(dir, f), readFileSync(f, "utf8").replace(/\r?\n/g, "\r\n"));
+    }
+    applyVersion(dir, "9.8.7");
+    expect(currentVersion(dir)).toBe("9.8.7");
+    const lock = readFileSync(join(dir, "src-tauri/Cargo.lock"), "utf8");
+    expect(lock).toMatch(/name = "rimuru"\r\nversion = "9.8.7"/);
+    expect(lock.replace(/\r\n/g, "")).not.toContain("\n");
   });
 });
