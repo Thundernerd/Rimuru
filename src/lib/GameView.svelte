@@ -12,6 +12,7 @@
   import Requirements from "./Requirements.svelte";
   import Screenshots from "./Screenshots.svelte";
   import Skeleton from "./Skeleton.svelte";
+  import { mergeReleases } from "./releases";
   import { keepsShown, topicSkeletons } from "./skeleton";
   import TrailerPlayer from "./TrailerPlayer.svelte";
   import { setStatus } from "./status.svelte";
@@ -44,7 +45,7 @@
   // True while a reload of the topic on screen runs: its content stays, so nothing shows as loading.
   let refreshing = $state(false);
 
-  const releases = $derived([...recent, ...(first?.releases ?? [])]);
+  const releases = $derived(mergeReleases(recent, first?.releases ?? []));
   const newIds = $derived(
     previous
       ? new Set(releases.filter((r) => !previous!.release_ids.includes(r.post_id)).map((r) => r.post_id))
