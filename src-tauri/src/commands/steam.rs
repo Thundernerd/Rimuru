@@ -4,7 +4,7 @@ use std::time::Duration;
 use tauri::State;
 
 use crate::cache::Cache;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::steam::{self, Artwork, SteamApp, SteamClient, SteamMatch};
 
 pub const STEAM_APP_CACHE: &str = "steam_app_v2";
@@ -96,4 +96,90 @@ pub async fn remember_steam_match(
         &found,
     );
     Ok(())
+}
+
+#[derive(serde::Serialize)]
+pub struct AddedToSteam {
+    pub users: usize,
+    pub added: usize,
+    pub already_present: usize,
+    pub steam_running: bool,
+}
+
+/// Adds `exe` to every Steam user's non-Steam shortcuts, with the matched Steam app's artwork
+/// as grid art when `app_id` is given. Artwork problems don't fail the command.
+#[tauri::command]
+pub async fn add_to_steam(
+    steam: State<'_, SteamClient>,
+    cache: State<'_, Cache>,
+    name: String,
+    exe: String,
+    app_id: Option<u64>,
+) -> Result<AddedToSteam> {
+    use crate::steam_shortcuts::{self as sc, Added, ShortcutError};
+    use std::path::Path;
+
+    let exe_path = Path::new(&exe);
+    if exe.trim().is_empty() {
+        return Err(ShortcutError::NoExecutable.into());
+    }
+    let start_dir = exe_path
+        .parent()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let root = sc::find_steam()?;
+    let users = sc::steam_users(&root)?;
+
+    let mut result = AddedToSteam {
+        users: users.len(),
+        added: 0,
+        already_present: 0,
+        steam_running: sc::steam_running(),
+    };
+    let mut new_ids = Vec::new();
+    for (_, dir) in &users {
+        let (n, e, s) = (name.clone(), exe.clone(), start_dir.clone());
+        let file = dir.join("config").join("shortcuts.vdf");
+        let added = tauri::async_runtime::spawn_blocking(move || sc::add_to_file(&file, &n, &e, &s))
+            .await
+            .map_err(|e| Error::Steam(e.to_string()))??;
+        match added {
+            Added::Added { app_id } => {
+                result.added += 1;
+                new_ids.push((dir.clone(), app_id));
+            }
+            Added::AlreadyPresent => result.already_present += 1,
+        }
+    }
+
+    if let (Some(app_id), false) = (app_id, new_ids.is_empty()) {
+        match steam_artwork(steam.clone(), cache, vec![app_id]).await {
+            Ok(mut found) => {
+                let art = found.remove(&app_id).unwrap_or_default();
+                for (dir, id) in &new_ids {
+                    let grid = dir.join("config").join("grid");
+                    let files = [
+                        (art.portrait.as_deref(), format!("{id}p.jpg")),
+                        (art.header.as_deref(), format!("{id}.jpg")),
+                        (art.hero.as_deref(), format!("{id}_hero.jpg")),
+                    ];
+                    for (url, file) in files {
+                        let Some(url) = url else { continue };
+                        let saved = async {
+                            let bytes = steam.fetch_bytes(url).await?;
+                            std::fs::create_dir_all(&grid)?;
+                            std::fs::write(grid.join(&file), bytes)?;
+                            Ok::<(), Error>(())
+                        }
+                        .await;
+                        if let Err(e) = saved {
+                            log::warn!("couldn't save grid artwork {file}: {e}");
+                        }
+                    }
+                }
+            }
+            Err(e) => log::warn!("couldn't get artwork for the Steam shortcut: {e}"),
+        }
+    }
+    Ok(result)
 }

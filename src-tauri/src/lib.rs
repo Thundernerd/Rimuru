@@ -9,6 +9,7 @@ mod game;
 mod jdownloader;
 mod phpbb;
 mod steam;
+mod steam_shortcuts;
 
 use tauri::{Manager, WindowEvent};
 
@@ -102,6 +103,7 @@ pub fn run() {
             commands::steam::steam_match,
             commands::steam::remember_steam_match,
             commands::steam::steam_artwork,
+            commands::steam::add_to_steam,
             commands::library::topic_visits,
             commands::library::record_visit,
             commands::library::recent_visits,

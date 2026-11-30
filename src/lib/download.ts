@@ -1,4 +1,4 @@
-import type { DownloadProgress, TopicSummary } from "./types";
+import type { AddedToSteam, DownloadProgress, TopicSummary } from "./types";
 import { ARCHIVE_EXTENSIONS } from "./archives";
 
 /** A byte count for people: `512 B`, `3.4 MB`. */
@@ -37,6 +37,8 @@ export type DownloadEntry = {
   state: DownloadState;
   progress: DownloadProgress;
   path?: string;
+  /** Where an archive download was extracted to. */
+  extracted?: string;
   error?: string;
   /** Set when JDownloader, not Rimuru, is doing the download. */
   via?: "jdownloader";
@@ -102,4 +104,25 @@ export function clearFinished(entries: DownloadEntry[]): DownloadEntry[] {
 /** A file's name from its path. */
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
+}
+
+/** Records where an entry's archive was extracted to. */
+export function extractedEntry(entries: DownloadEntry[], id: number, folder: string): DownloadEntry[] {
+  return update(entries, id, { extracted: folder });
+}
+
+/** Whether an entry can be added to Steam: extracted, or a finished download that is an `.exe`. */
+export function canAddToSteam(e: DownloadEntry): boolean {
+  if (e.extracted) return true;
+  return e.state === "done" && !!e.path && e.path.toLowerCase().endsWith(".exe");
+}
+
+/** A readable message for what `add_to_steam` did. */
+export function steamAddedMessage(name: string, r: AddedToSteam): string {
+  const base = r.added
+    ? `Added ${name} to Steam — restart Steam to see it`
+    : `${name} is already in Steam`;
+  return r.added && r.steam_running
+    ? `${base}. Steam is running; quit it first or it may overwrite the change`
+    : base;
 }

@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import type {
+  AddedToSteam,
   Artwork,
   CommandError,
   DownloadProgress,
@@ -66,6 +67,8 @@ export const api = {
   steamApp: (appId: number) => invoke<SteamApp | null>("steam_app", { appId }),
   steamMatch: (name: string) => invoke<SteamMatch | null>("steam_match", { name }),
   steamArtwork: (appIds: number[]) => invoke<Record<string, Artwork>>("steam_artwork", { appIds }),
+  addToSteam: (name: string, exe: string, appId: number | null) =>
+    invoke<AddedToSteam>("add_to_steam", { name, exe, appId }),
   topicVisits: (topicIds: number[]) => invoke<Record<string, Visit>>("topic_visits", { topicIds }),
   recordVisit: (topic: TopicSummary, releaseIds: number[]) => invoke<Visit>("record_visit", { topic, releaseIds }),
   recentVisits: (limit = 50) => invoke<Visit[]>("recent_visits", { limit }),

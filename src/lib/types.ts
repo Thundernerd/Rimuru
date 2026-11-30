@@ -99,6 +99,13 @@ export type Artwork = {
   hero: string | null;
 };
 
+export type AddedToSteam = {
+  users: number;
+  added: number;
+  already_present: number;
+  steam_running: boolean;
+};
+
 export type SteamMatch = { app_id: number; name: string; capsule_image: string | null };
 
 export type SteamApp = {
