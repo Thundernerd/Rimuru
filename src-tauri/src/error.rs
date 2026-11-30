@@ -42,6 +42,9 @@ pub enum Error {
 
     #[error(transparent)]
     JDownloader(#[from] crate::jdownloader::JdError),
+
+    #[error("{0}")]
+    Opener(String),
 }
 
 impl Error {
@@ -60,6 +63,17 @@ impl Error {
             Error::Extract(e) => e.kind(),
             Error::Download(e) => e.kind(),
             Error::JDownloader(e) => e.kind(),
+            Error::Opener(_) => "opener",
+        }
+    }
+
+    /// Expected states (not signed in, cancelled, rate limited) are warnings; the rest are errors.
+    fn log_level(&self) -> log::Level {
+        match self.kind() {
+            "security_check" | "no_forum_window" | "steam_rate_limited" | "cancelled" => {
+                log::Level::Warn
+            }
+            _ => log::Level::Error,
         }
     }
 }
@@ -67,9 +81,24 @@ impl Error {
 impl Serialize for Error {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
+        // The logging point for every error that crosses the IPC boundary.
+        log::log!(self.log_level(), "{}: {}", self.kind(), self);
         let mut s = serializer.serialize_struct("Error", 2)?;
         s.serialize_field("kind", self.kind())?;
         s.serialize_field("message", &self.to_string())?;
         s.end()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expected_states_log_as_warnings_and_failures_as_errors() {
+        assert_eq!(Error::SecurityCheck.log_level(), log::Level::Warn);
+        assert_eq!(Error::SteamRateLimited.log_level(), log::Level::Warn);
+        assert_eq!(Error::Status(500).log_level(), log::Level::Error);
+        assert_eq!(Error::Opener("x".into()).log_level(), log::Level::Error);
     }
 }

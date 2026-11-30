@@ -14,7 +14,37 @@ use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
+
+    let mut targets = vec![Target::new(TargetKind::LogDir { file_name: None })];
+    if cfg!(debug_assertions) {
+        targets.push(Target::new(TargetKind::Stdout));
+    }
+    let mut log = tauri_plugin_log::Builder::new()
+        .targets(targets)
+        .level(if cfg!(debug_assertions) {
+            log::LevelFilter::Debug
+        } else {
+            log::LevelFilter::Info
+        })
+        .max_file_size(5_000_000)
+        .rotation_strategy(RotationStrategy::KeepSome(5))
+        .timezone_strategy(TimezoneStrategy::UseLocal);
+    for noisy in [
+        "reqwest",
+        "hyper",
+        "hyper_util",
+        "tao",
+        "wry",
+        "tracing",
+        "html5ever",
+        "selectors",
+    ] {
+        log = log.level_for(noisy, log::LevelFilter::Warn);
+    }
+
     tauri::Builder::default()
+        .plugin(log.build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
@@ -25,6 +55,18 @@ pub fn run() {
         ))
         .manage(commands::download::Downloads::default())
         .setup(|app| {
+            log::info!(
+                "Rimuru {} starting on {} {}",
+                app.package_info().version,
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            );
+            let previous = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |info| {
+                log::error!("panic: {info}");
+                log::logger().flush();
+                previous(info);
+            }));
             let data_dir = app.path().app_data_dir()?;
             migrate_data(&data_dir);
             let cache_path = data_dir.join("cache.sqlite");
@@ -79,6 +121,8 @@ pub fn run() {
             commands::settings::set_settings,
             commands::settings::clear_cache,
             commands::settings::sign_out,
+            commands::settings::log_dir,
+            commands::settings::open_log_dir,
             commands::forum::save_snapshot,
             commands::extract::extract_archive,
             commands::download::download_file,

@@ -16,6 +16,19 @@
   let signOutArmed = $state(false);
   let accountMessage = $state<string | null>(null);
   let extractMessage = $state<string | null>(null);
+  let logPath = $state<string | null>(null);
+  let logMessage = $state<string | null>(null);
+
+  api.logDir().then((p) => (logPath = p)).catch(() => {});
+
+  async function openLogDir() {
+    try {
+      await api.openLogDir();
+      logMessage = null;
+    } catch (e) {
+      logMessage = `Couldn't open the log folder: ${errorMessage(e)}`;
+    }
+  }
 
   async function chooseDir() {
     try {
@@ -198,6 +211,14 @@
       <button type="button" onclick={clearCache}>Clear cache</button>
     </div>
     {#if cacheMessage}<p class="note">{cacheMessage}</p>{/if}
+    <div class="row">
+      <span class="label">
+        Logs
+        <small class="path">{logPath ?? "…"}</small>
+      </span>
+      <button type="button" onclick={openLogDir}>Open log folder</button>
+    </div>
+    {#if logMessage}<p class="note">{logMessage}</p>{/if}
   </section>
 
   <section class="card">

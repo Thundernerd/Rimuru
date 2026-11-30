@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 use super::PERMANENT_KINDS;
 use super::library::VISIT_MAX_AGE;
 use crate::cache::Cache;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::forum_window;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -68,6 +69,20 @@ pub async fn set_settings(cache: State<'_, Cache>, settings: Settings) -> Result
 #[tauri::command]
 pub async fn clear_cache(cache: State<'_, Cache>) -> Result<usize> {
     Ok(cache.prune(&[], PERMANENT_KINDS))
+}
+
+#[tauri::command]
+pub async fn log_dir(app: AppHandle) -> Result<String> {
+    Ok(app.path().app_log_dir()?.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn open_log_dir(app: AppHandle) -> Result<()> {
+    let dir = app.path().app_log_dir()?;
+    std::fs::create_dir_all(&dir)?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| Error::Opener(e.to_string()))
 }
 
 #[tauri::command]

@@ -107,6 +107,8 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<Settings>("set_settings", { settings }),
   clearCache: () => invoke<number>("clear_cache"),
+  logDir: () => invoke<string>("log_dir"),
+  openLogDir: () => invoke<void>("open_log_dir"),
   signOut: () => invoke<void>("sign_out"),
   onForumPageLoaded: (handler: () => void) => listen(FORUM_PAGE_LOADED, handler),
 };
