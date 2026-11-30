@@ -3,6 +3,7 @@
   import LinkButton from "./LinkButton.svelte";
   import { extractDownload, extraction } from "./extract.svelte";
   import { isOwned, toggleOwned } from "./owned.svelte";
+  import { releaseFacts } from "./releases";
   import type { Release, TopicSummary } from "./types";
 
   let {
@@ -15,13 +16,7 @@
 
   const have = $derived(isOwned(topicId, release.post_id));
 
-  const facts = $derived(
-    [
-      release.version && (/^v?\d+(\.\d+)+/i.test(release.version) ? `v${release.version.replace(/^v/i, "")}` : release.version),
-      release.build && `Build ${release.build}`,
-      release.size,
-    ].filter((f): f is string => !!f),
-  );
+  const facts = $derived(releaseFacts(release));
 </script>
 
 <article class:new={isNew} class:featured class:have>

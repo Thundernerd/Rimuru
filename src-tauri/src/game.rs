@@ -246,6 +246,8 @@ const NOT_DOWNLOAD_HOSTS: &[&str] = &[
 static STEAM_APP_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/app/(\d+)").unwrap());
 static BUILD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\bbuild\b\s*:?\s*(\d{5,})").unwrap());
+static BUILD_ONLY_VERSION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^\s*b(?:uild)?\s*:?\s*(\d+)\s*$").unwrap());
 static VERSION_LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^\s*version\s*:\s*([^\[|]+)").unwrap());
 static VERSION_V: LazyLock<Regex> = LazyLock::new(|| {
@@ -393,13 +395,23 @@ pub fn parse_release(post: &Post, game: Option<&str>) -> Option<Release> {
         tags.push("GOG".to_string());
     }
 
+    let build = find(&BUILD);
+    // A version that only repeats the build number ("Build 123" next to build 123) adds nothing.
+    let version = find(&VERSION_LINE)
+        .or_else(|| find(&VERSION_V))
+        .filter(|v| {
+            !BUILD_ONLY_VERSION
+                .captures(v)
+                .is_some_and(|c| build.as_deref() == Some(&c[1]))
+        });
+
     Some(Release {
         post_id: post.id,
         author: post.author.clone(),
         posted: post.posted.clone(),
         title: release_title(&details, game),
-        version: find(&VERSION_LINE).or_else(|| find(&VERSION_V)),
-        build: find(&BUILD),
+        version,
+        build,
         size: details
             .iter()
             .find_map(|l| SIZE.captures(l).map(|c| format!("{} {}", &c[1], &c[2]))),
@@ -508,6 +520,24 @@ mod tests {
         ))
         .unwrap();
         parse_topic(&html, &url, topic_id, 0)
+    }
+
+    #[test]
+    fn version_that_repeats_the_build_is_dropped() {
+        let page = fixture(158694);
+        let releases: Vec<_> = page
+            .posts
+            .iter()
+            .filter_map(|p| parse_release(p, None))
+            .collect();
+        let r = releases.iter().find(|r| r.post_id == 3617083).unwrap();
+        assert_eq!(r.build.as_deref(), Some("26269914"));
+        assert_eq!(r.version, None);
+        for r in &releases {
+            if let Some(b) = &r.build {
+                assert_ne!(r.version.as_deref(), Some(format!("Build {b}").as_str()));
+            }
+        }
     }
 
     #[test]
