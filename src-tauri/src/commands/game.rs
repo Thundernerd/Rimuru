@@ -10,8 +10,8 @@ use crate::error::Result;
 use crate::game::{self, GameInfo, Release};
 use crate::phpbb;
 
-pub const TOPIC_FIRST_CACHE: &str = "topic_first_v2";
-pub const TOPIC_RELEASES_CACHE: &str = "topic_releases_v2";
+pub const TOPIC_FIRST_CACHE: &str = "topic_first_v3";
+pub const TOPIC_RELEASES_CACHE: &str = "topic_releases_v3";
 pub const TOPIC_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 
 /// A topic entry from the cache, unless `refresh` asks to skip it and re-fetch.

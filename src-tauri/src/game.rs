@@ -347,11 +347,15 @@ fn is_download(link: &PostLink) -> bool {
 }
 
 pub fn parse_release(post: &Post, game: Option<&str>) -> Option<Release> {
-    let links: Vec<DownloadLink> = post
-        .links
-        .iter()
-        .filter(|l| is_download(l))
-        .map(|l| DownloadLink {
+    // A post can repeat a URL (as link text and as a raw link, say). Keep the
+    // first; the UI keys its link lists by URL, so repeats would break the tab.
+    let mut links: Vec<DownloadLink> = Vec::new();
+    for l in post.links.iter().filter(|l| is_download(l)) {
+        if let Some(seen) = links.iter_mut().find(|k| k.url == l.url) {
+            seen.flagged_unsafe |= l.flagged_unsafe;
+            continue;
+        }
+        links.push(DownloadLink {
             url: l.url.clone(),
             host: l.host.clone(),
             label: if l.text.is_empty() || l.text.starts_with("http") {
@@ -360,8 +364,8 @@ pub fn parse_release(post: &Post, game: Option<&str>) -> Option<Release> {
                 l.text.clone()
             },
             flagged_unsafe: l.flagged_unsafe,
-        })
-        .collect();
+        });
+    }
     if links.is_empty() {
         return None;
     }
@@ -415,6 +419,33 @@ mod tests {
         let html = include_str!("../tests/fixtures/viewtopic_php_t_159639.html");
         let url = Url::parse("https://cs.rin.ru/forum/viewtopic.php?t=159639&start=0").unwrap();
         parse_topic(html, &url, 159639, 0)
+    }
+
+    #[test]
+    fn repeated_download_urls_collapse_to_one_link() {
+        let page = topic();
+        let mut post = page.posts[0].clone();
+        let base = PostLink {
+            url: "https://example.com/file.rar".into(),
+            host: "example.com".into(),
+            kind: LinkKind::External,
+            text: "https://example.com/file.rar".into(),
+            context: String::new(),
+            line: 0,
+            in_quote: false,
+            flagged_unsafe: false,
+        };
+        post.links = vec![
+            base.clone(),
+            PostLink {
+                text: "Mirror".into(),
+                flagged_unsafe: true,
+                ..base.clone()
+            },
+        ];
+        let release = parse_release(&post, None).expect("release");
+        assert_eq!(release.links.len(), 1);
+        assert!(release.links[0].flagged_unsafe);
     }
 
     #[test]

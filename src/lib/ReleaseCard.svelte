@@ -54,7 +54,7 @@
 
   {#if featured}
     <div class="downloads">
-      {#each release.links as link (link.url)}
+      {#each release.links as link, i (link.url + i)}
         <span class="link">
           <LinkButton
             url={link.url}
@@ -79,7 +79,7 @@
     {/if}
   {:else}
   <ul>
-    {#each release.links as link (link.url)}
+    {#each release.links as link, i (link.url + i)}
       <li>
         <span class="host">{link.host}</span>
         {#if link.label !== link.host}<span class="label">{link.label}</span>{/if}
