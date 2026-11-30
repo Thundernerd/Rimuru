@@ -2,6 +2,7 @@ import { api } from "./api";
 import { follows } from "./follows.svelte";
 import { clearForumPages, forumPage } from "./forum";
 import { noteReleases } from "./owned.svelte";
+import { mergeReleases } from "./releases";
 import type { Release, TopicSummary } from "./types";
 import { latest, loadVisits, newReplies, rememberListed, visits } from "./visits.svelte";
 
@@ -52,7 +53,7 @@ async function checkFollowed(topic: TopicSummary) {
   const first = await api.gameFirstPage(topic.id, topic.replies);
   let releases = first.releases;
   if (first.per_page && first.last_start > 0) {
-    releases = [...(await api.gameReleases(topic.id, first.last_start, topic.replies)), ...releases];
+    releases = mergeReleases(await api.gameReleases(topic.id, first.last_start, topic.replies), releases);
   }
   noteReleases(topic.id, releases);
   const seen = new Set(visits.get(topic.id)?.release_ids ?? []);
